@@ -1,64 +1,66 @@
+cmake_minimum_required(VERSION 3.5)
+project(dlms VERSION 0.9.0)
 
-if (${CMAKE_CURRENT_SOURCE_DIR} STREQUAL ${CMAKE_SOURCE_DIR})
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 
-cmake_minimum_required(VERSION 3.1)
-project(dlms)
+find_package(PkgConfig REQUIRED)
 
-message(WARNING "WARNING: Please consider using the Wireshark build system to compile this plugin.")
+# Find Wireshark
+pkg_check_modules(WIRESHARK REQUIRED wireshark)
 
-include(CMakeListsCustom.cmake)
+# Find Gcrypt
+pkg_check_modules(GCRYPT REQUIRED libgcrypt)
 
-else()
+include_directories(include)
+include_directories(${WIRESHARK_INCLUDE_DIRS})
+include_directories(${GCRYPT_INCLUDE_DIRS})
 
-include(WiresharkPlugin)
-include(FindGCRYPT)
+# Add -fPIC for shared library
+add_definitions(-fPIC)
 
-# Plugin name and version info (major minor micro extra)
-set_module_info(dlms 0 9 0 0)
+# Source files
+file(GLOB_RECURSE DISSECTOR_SOURCES "src/*.cpp")
 
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
-
-file(GLOB_RECURSE DISSECTOR_SOURCES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "src/*.cpp")
+# The C shim
 set(DISSECTOR_SRC
-	packet-dlms.cpp
-	${DISSECTOR_SOURCES}
+    packet-dlms.c
+    ${DISSECTOR_SOURCES}
 )
 
-set(PLUGIN_FILES
-	plugin.c
-	${DISSECTOR_SRC}
+add_library(dlms SHARED ${DISSECTOR_SRC})
+
+target_link_libraries(dlms
+    ${WIRESHARK_LIBRARIES}
+    ${GCRYPT_LIBRARIES}
 )
 
-set_source_files_properties(
-	${PLUGIN_FILES}
-	PROPERTIES
-	COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
+# Handle Wireshark version for installation path and code definitions
+execute_process(
+    COMMAND wireshark --version
+    OUTPUT_VARIABLE WS_VERSION_STR
 )
+string(REGEX MATCH "([0-9]+)\\.([0-9]+)" WS_VERSION_MATCH "${WS_VERSION_STR}")
+set(WS_VERSION_MAJOR ${CMAKE_MATCH_1})
+set(WS_VERSION_MINOR ${CMAKE_MATCH_2})
+set(WS_VERSION_ABI "${WS_VERSION_MAJOR}.${WS_VERSION_MINOR}")
 
-register_plugin_files(plugin.c
-	plugin
-	${DISSECTOR_SRC}
-)
-
-add_wireshark_plugin_library(dlms epan)
-
-message(STATUS "GCRYPT_INCLUDE_DIR: ${GCRYPT_INCLUDE_DIR}")
-message(STATUS "GCRYPT_LIBRARY: ${GCRYPT_LIBRARY}")
-
-target_link_libraries(dlms epan wsutil ${GCRYPT_LIBRARY})
-
-install_plugin(dlms epan)
-
-file(GLOB DISSECTOR_HEADERS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "include/*.h")
-CHECKAPI(
-	NAME
-	  dlms
-	SWITCHES
-	  --group dissectors-prohibited
-	  --group dissectors-restricted
-	SOURCES
-	  ${DISSECTOR_SRC}
-	  ${DISSECTOR_HEADERS}
-)
-
+if(NOT WS_VERSION_ABI)
+    message(FATAL_ERROR "Could not determine Wireshark ABI version")
 endif()
+
+add_definitions(-DVERSION="${PROJECT_VERSION}")
+add_definitions(-DWIRESHARK_VERSION_MAJOR=${WS_VERSION_MAJOR})
+add_definitions(-DWIRESHARK_VERSION_MINOR=${WS_VERSION_MINOR})
+
+# Installation
+if(NOT PLUGIN_INSTALL_DIR)
+    set(PLUGIN_INSTALL_DIR "/usr/lib/x86_64-linux-gnu/wireshark/plugins/${WS_VERSION_ABI}/epan")
+endif()
+
+install(TARGETS dlms DESTINATION "${PLUGIN_INSTALL_DIR}")
+
+message(STATUS "Wireshark ABI version: ${WS_VERSION_ABI}")
+message(STATUS "Plugin will be installed to: ${PLUGIN_INSTALL_DIR}")

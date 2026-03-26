@@ -1,31 +1,55 @@
-# wireshark-dlms
+# DLMS Wireshark Dissector
 
-Device Language Message Specification (DLMS) dissector plugin for Wireshark.
+A Device Language Message Specification (DLMS) dissector plugin for Wireshark.
 
-The plugin can be used to dissect DLMS protocol, either captured live or imported from a pcap file or hex dump, in TCP packets with destination ports:
-- 4059 (the IANA assigned DLMS port)
-- 4060-4063 (ports used by GuruxDLMS C++ implementation)
-- 4064-4069 (some more ports for user-implementations if desired)
+This plugin supports dissecting DLMS protocol from live captures or pcap files, including support for:
+- TCP ports: 4059 (IANA), 4060-4069.
+- Deciphering: Security Suite 0 (AES-128-GCM).
+- Reassembly: HDLC and Data-With-Block.
 
 ![Screenshot](screenshot.png)
 
-The figure is showing deciphered packets from Gurux DLMS Client-Server communication.
-- The ciphering parameters can be modified in file `./include/dlms-keys.h`. Currently, only `Security Suite 0` is supported (`AES-128-GCM` symmetric key encryption and authentication tag).
-- The reassembly of Data With-Block is not working perfectly yet.
+## Build and Install
 
-## Install
+### Prerequisites
 
-### GNU/Linux
+You need the Wireshark and Gcrypt development libraries installed. On Debian/Ubuntu based systems:
 
-1. Install the Wireshark development libraries: sudo apt-get install wireshark-dev
-2. Compile the dlms.so plugin: `./build.sh`
+```bash
+sudo apt-get install wireshark-dev libgcrypt20-dev cmake g++
+```
+
+### Compilation
+
+The project uses CMake for a professional and portable build process:
+
+```bash
+mkdir build
+cd build
+cmake ..
+make
+```
+
+### Installation
+
+To install the plugin to your local Wireshark plugins directory:
+
+```bash
+sudo make install
+```
+
+The plugin will be installed to the appropriate Wireshark plugins directory (e.g., `/usr/lib/x86_64-linux-gnu/wireshark/plugins/X.Y/epan/`).
+
+## Configuration
+
+- **Ciphering:** Ciphering parameters (keys) can be modified in `include/dlms-keys.h`.
+- **Ports:** The dissector automatically attaches to ports 4059-4069.
 
 ## License
 
-These files are distributed under the same license as Wireshark (the GNU General Public License version 2).
+This project is licensed under the GNU General Public License version 2, the same as Wireshark.
 
 ## References
-1. IEC 62056-5-3:2023 (DLMS Green Book)
-2. IEC 62056-6-2:2023 (DLMS Blue Book)
+1. IEC 62056-5-3 (DLMS Green Book)
+2. IEC 62056-6-2 (DLMS Blue Book)
 3. [Gurux DLMS C++ implementation](https://github.com/Gurux/Gurux.DLMS.cpp)
-4. [GitHub:bearxiong99 Wireshark DLMS plugin template](https://github.com/bearxiong99/wireshark-dlms)

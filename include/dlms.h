@@ -1,5 +1,7 @@
 // #include "utils/headers.h"
-
+#include <epan/reassemble.h>
+extern reassembly_table dlms_reassembly_table;
+extern const fragment_items dlms_fragment_items;
 #ifdef __cplusplus
 extern "C" {
 #endif

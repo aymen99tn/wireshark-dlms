@@ -7,7 +7,6 @@
 #include <epan/expert.h>
 #include <epan/packet.h>
 #include <ws_symbol_export.h>
-#include <wsutil/plugins.h>
 
 #ifdef __cplusplus
 extern "C" {
