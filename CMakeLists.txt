@@ -55,9 +55,25 @@ add_definitions(-DVERSION="${PROJECT_VERSION}")
 add_definitions(-DWIRESHARK_VERSION_MAJOR=${WS_VERSION_MAJOR})
 add_definitions(-DWIRESHARK_VERSION_MINOR=${WS_VERSION_MINOR})
 
-# Installation
+# Ensure the plugin is a .so even on macOS/Windows
+set_target_properties(dlms PROPERTIES PREFIX "" SUFFIX ".so")
+
+# Installation path logic
 if(NOT PLUGIN_INSTALL_DIR)
-    set(PLUGIN_INSTALL_DIR "/usr/lib/x86_64-linux-gnu/wireshark/plugins/${WS_VERSION_ABI}/epan")
+    if(APPLE)
+        # Check for Homebrew path first
+        if(EXISTS "/opt/homebrew/lib/wireshark/plugins/${WS_VERSION_ABI}/epan")
+            set(PLUGIN_INSTALL_DIR "/opt/homebrew/lib/wireshark/plugins/${WS_VERSION_ABI}/epan")
+        elseif(EXISTS "/usr/local/lib/wireshark/plugins/${WS_VERSION_ABI}/epan")
+            set(PLUGIN_INSTALL_DIR "/usr/local/lib/wireshark/plugins/${WS_VERSION_ABI}/epan")
+        else()
+            # Default to the official App Bundle plugins path
+            set(PLUGIN_INSTALL_DIR "/Applications/Wireshark.app/Contents/PlugIns/wireshark/${WS_VERSION_ABI}/epan")
+        endif()
+    else()
+        # Default Linux installation path
+        set(PLUGIN_INSTALL_DIR "/usr/lib/x86_64-linux-gnu/wireshark/plugins/${WS_VERSION_ABI}/epan")
+    endif()
 endif()
 
 install(TARGETS dlms DESTINATION "${PLUGIN_INSTALL_DIR}")

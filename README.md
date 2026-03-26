@@ -13,10 +13,16 @@ This plugin supports dissecting DLMS protocol from live captures or pcap files, 
 
 ### Prerequisites
 
-You need the Wireshark and Gcrypt development libraries installed. On Debian/Ubuntu based systems:
+You need the Wireshark and Gcrypt development libraries installed.
 
+**On Debian/Ubuntu:**
 ```bash
 sudo apt-get install wireshark-dev libgcrypt20-dev cmake g++
+```
+
+**On macOS (using Homebrew):**
+```bash
+brew install wireshark libgcrypt cmake
 ```
 
 ### Compilation
@@ -32,13 +38,18 @@ make
 
 ### Installation
 
-To install the plugin to your local Wireshark plugins directory:
+To install the plugin to the system plugins directory (requires `sudo`):
 
 ```bash
 sudo make install
 ```
 
-The plugin will be installed to the appropriate Wireshark plugins directory (e.g., `/usr/lib/x86_64-linux-gnu/wireshark/plugins/X.Y/epan/`).
+**Tip for macOS users:** If you prefer to install to your **Personal Plugins** directory (no `sudo` required), you can specify it during the CMake configuration:
+
+```bash
+cmake -DPLUGIN_INSTALL_DIR="$HOME/Library/Application Support/Wireshark/plugins/$(wireshark --version | head -n 1 | awk '{print $2}' | cut -d. -f1-2)/epan" ..
+make install
+```
 
 ## Configuration
 
